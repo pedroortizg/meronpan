@@ -1,0 +1,30 @@
+name: HTML translation native verification
+on:
+  push:
+    branches: [ci/html-translation-native]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Build patched native Bergamot
+        shell: bash
+        run: ./scripts/build-native-bergamot.sh windows-amd64
+      - name: Run real HTML translation and existing unit tests
+        shell: bash
+        env:
+          MERONPAN_TEST_REAL_BERGAMOT: '1'
+          CGO_ENABLED: '0'
+        run: go test -v -count=1 -timeout=15m ./server ./bergamot ./protocol ./textseg
